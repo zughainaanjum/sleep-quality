@@ -1,77 +1,317 @@
-# Sleep Quality Predictor (PyTorch + Optuna + MLflow)
+# Sleep Quality Predictor
 
-Predicts self-reported sleep quality from lifestyle and health details
-(Kaggle "Sleep Health and Lifestyle" dataset).
+A machine learning project that predicts a person's self-reported sleep quality score using lifestyle and health-related information. Built using **PyTorch, Optuna, MLflow, and FastAPI**, with experiment tracking through Databricks and a web application deployed on Vercel.
 
-| File | What it does |
+> **Note:** This is an educational prediction project, not a medical diagnostic tool.
+
+## Features
+
+- Predicts sleep quality using lifestyle and health-related inputs.
+- Uses a PyTorch neural network for regression.
+- Uses Optuna to find suitable hyperparameters.
+- Tracks experiments, parameters, metrics, and artifacts using MLflow.
+- Supports Databricks experiment tracking.
+- Supports GPU training through Google Colab.
+- Includes a web application for making predictions.
+
+## Technologies Used
+
+| Technology | Purpose |
 |---|---|
-| download_data.py | downloads from Kaggle, saves sleep_data.csv |
-| data.py | device, load, clean, one-hot, tensors, split, scale |
-| model.py | Dataset and network (`python model.py` prints shapes) |
-| train.py | training loop, Optuna, MLflow, test, baseline, save and load |
-| tracking.py | MLflow on this computer or on Databricks |
-| predict.py | loads the logged model, one prediction |
-| app.py | FastAPI `/predict` |
+| Python | Main programming language |
+| PyTorch | Neural network and model training |
+| Optuna | Hyperparameter optimization |
+| MLflow | Experiment tracking |
+| Databricks | Cloud experiment tracking |
+| Pandas | Data handling |
+| NumPy | Numerical operations |
+| Matplotlib | Training loss visualization |
+| FastAPI | Prediction web application |
+| Vercel | Web application deployment |
+| Google Colab | Cloud GPU environment |
 
-## A. Run on your laptop (needed for the viva)
-Open this folder in the VS Code terminal (Windows):
+## Project Structure
 
-    python -m venv .venv
-    .venv\Scripts\activate
-    pip install -r requirements.txt
-    python download_data.py
-    python model.py
-    python train.py
-    python predict.py
-    mlflow ui --backend-store-uri sqlite:///mlflow.db
+```text
+sleep-quality/
+│
+├── colab.ipynb
+├── download_data.py
+├── data.py
+├── model.py
+├── train.py
+├── tracking.py
+├── predict.py
+├── sleep_data.csv
+├── requirements.txt
+│
+├── web/
+│   ├── app.py
+│   ├── model.json
+│   └── requirements.txt
+│
+├── README.md
+└── VIVA.md
+```
 
-Open http://127.0.0.1:5000 and choose the `sleep-quality` experiment.
-In a second terminal (activate .venv again):
+### Main Files
 
-    uvicorn app:app
+| File | Description |
+|---|---|
+| `download_data.py` | Downloads the sleep dataset from Kaggle. |
+| `data.py` | Cleans the data, encodes categorical features, scales numerical features, and splits the dataset. |
+| `model.py` | Defines the PyTorch neural network and dataset class. |
+| `train.py` | Trains the model, runs Optuna trials, evaluates performance, and saves the model. |
+| `tracking.py` | Configures MLflow for local or Databricks experiment tracking. |
+| `predict.py` | Loads the trained model and makes an example prediction. |
+| `colab.ipynb` | Runs the project in Google Colab. |
+| `web/app.py` | Provides the web interface and prediction endpoint. |
+| `web/model.json` | Contains exported model weights and preprocessing information for the web application. |
 
-Open http://127.0.0.1:8000/docs > POST /predict > Try it out > Execute.
+## Dataset
 
-Mac: use `source .venv/bin/activate`.
+**Dataset:** [Sleep Health and Lifestyle Dataset](https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset)
 
-## B. Google Colab (free GPU)
-1. Go to https://colab.research.google.com > Upload > pick `colab.ipynb`.
-2. Runtime > Change runtime type > T4 GPU.
-3. Run the cells in order; upload `sleep-quality.zip` when asked.
-4. The output should say `Using cuda`.
+The dataset contains information about sleep duration, physical activity, stress levels, BMI category, blood pressure, heart rate, daily steps, and sleep quality.
 
-Free GPUs are not always available, and Colab deletes files when the session ends.
-Do not copy Colab's `mlflow.db` to your laptop (it stores Colab file paths);
-run `train.py` on the laptop again.
+**Target variable:** `Quality of Sleep`
 
-## C. Databricks
-1. Sign up for Databricks Free Edition.
-2. Workspace URL: copy from the browser bar, only up to `.com`.
-3. Token: Settings > Developer > Access tokens > Generate, "Other APIs", scope `mlflow`.
-4. In PowerShell, in the same terminal you train in:
+The project uses sleep quality as a numerical target, making this a regression problem.
 
-        $env:DATABRICKS_HOST="https://YOUR-WORKSPACE.cloud.databricks.com"
-        $env:DATABRICKS_EMAIL="you@example.com"
-        $env:DATABRICKS_TOKEN="dapi..."
-        python train.py
+## Machine Learning Workflow
 
-5. In Databricks open Experiments > sleep-quality.
+1. **Data collection:** Download the dataset from Kaggle.
+2. **Data preprocessing:** Remove identifiers and duplicates, split blood pressure into numerical features, encode categorical variables, and scale numerical features.
+3. **Data splitting:** Divide the data into training, validation, and testing sets using a 60/20/20 split.
+4. **Model creation:** Build a feed-forward neural network using PyTorch.
+5. **Hyperparameter tuning:** Use Optuna with the TPE sampler to explore different model configurations.
+6. **Experiment tracking:** Log parameters, training metrics, validation metrics, and model artifacts using MLflow.
+7. **Evaluation:** Evaluate the final model on the test set and compare it against a mean-prediction baseline.
+8. **Prediction:** Load the trained model to predict sleep quality for new inputs.
 
-To go back to local tracking, close that terminal and open a new one, then run
-`train.py` again (info.json points to the model of the last training run).
-Never put the token in a file or on GitHub.
+## Model Architecture
 
-## D. GitHub (use your own account)
-Create an empty repo, then:
+The project uses a feed-forward neural network with:
 
-    git init
-    git add .
-    git commit -m "Sleep quality predictor"
-    git branch -M main
-    git remote add origin https://github.com/YOUR-NAME/sleep-quality.git
-    git push -u origin main
+- Input layer: Number of preprocessed features.
+- First hidden layer: Configurable number of neurons.
+- Second hidden layer: Half the neurons of the first hidden layer.
+- Activation function: ReLU.
+- Dropout: Used to reduce overfitting.
+- Output layer: One numerical sleep-quality prediction.
 
-## E. Vercel
-1. Run `python train.py` (creates `web/model.json`).
-2. Push to GitHub, including `web/model.json`.
-3. In Vercel: Add New > Project > import the repo > set Root Directory to `web` > Deploy.
+**Loss function:** Mean Squared Error (MSE)
+
+**Optimizer:** Adam
+
+## Optuna Hyperparameter Optimization
+
+Optuna searches for suitable model configurations by testing different combinations of:
+
+| Hyperparameter | Search Range |
+|---|---|
+| Learning rate | 0.005–0.05 |
+| Hidden layer size | 8, 16, 32 |
+| Dropout | 0.0–0.4 |
+| Batch size | 8, 16, 32 |
+| Weight decay | 0.000001–0.01 |
+
+- Number of trials: 20
+- Epochs per trial: 100
+- Optimization objective: Minimize validation RMSE.
+- Sampler: TPE (Tree-structured Parzen Estimator).
+
+After tuning, the best hyperparameters are used to train the final model.
+
+## Experiment Tracking with MLflow and Databricks
+
+MLflow records the experiments and their results.
+
+The project supports two tracking options:
+
+**Local tracking**
+- Uses a local SQLite database.
+- Stores experiment information and artifacts on the computer.
+
+**Databricks tracking**
+- Uses a Databricks workspace.
+- Stores experiment runs, hyperparameters, metrics, and artifacts remotely.
+- Uses a personal access token for authentication.
+
+The `tracking.py` file automatically selects Databricks tracking when the Databricks environment variables are configured.
+
+Never upload access tokens or credentials to GitHub.
+
+## Running the Project Locally
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd sleep-quality
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Download the dataset
+
+```bash
+python download_data.py
+```
+
+This downloads the dataset and saves it as `sleep_data.csv`.
+
+### 5. Check the model
+
+```bash
+python model.py
+```
+
+### 6. Train the model
+
+```bash
+python train.py
+```
+
+This runs the Optuna trials, trains the final model, evaluates it, and saves the required outputs.
+
+### 7. Make a prediction
+
+```bash
+python predict.py
+```
+
+### 8. View MLflow experiments locally
+
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+Open:
+
+```text
+http://127.0.0.1:5000
+```
+
+## Running Through Google Colab
+
+The project includes `colab.ipynb` for running the model using Google Colab.
+
+1. Open [Google Colab](https://colab.research.google.com/).
+2. Upload `colab.ipynb`.
+3. Select **Runtime → Change runtime type → T4 GPU**.
+4. Run the notebook cells in order.
+5. Upload the project ZIP when requested.
+6. Run the Databricks connection cell if remote experiment tracking is required.
+7. Run the training cell to execute the Optuna trials.
+8. View the loss graph and test a prediction.
+
+Colab provides the environment for model training, while MLflow can send experiment results to Databricks.
+
+GPU availability depends on Colab's resource limits.
+
+## Databricks Configuration
+
+To send experiment results to Databricks:
+
+1. Create a Databricks workspace.
+2. Create an experiment named `sleep-quality`.
+3. Generate a personal access token with the required MLflow scope.
+4. Configure the workspace URL, login email, and token through environment variables.
+
+Required environment variables:
+
+```text
+DATABRICKS_HOST
+DATABRICKS_EMAIL
+DATABRICKS_TOKEN
+```
+
+The project uses the following experiment path:
+
+```text
+/Users/YOUR-DATABRICKS-EMAIL/sleep-quality
+```
+
+The existing `tracking.py` file handles the connection and experiment selection.
+
+## Web Application Deployment on Vercel
+
+The project includes a FastAPI web application in the `web` folder.
+
+### Before deployment
+
+Run the training script:
+
+```bash
+python train.py
+```
+
+This generates `web/model.json`, which contains the trained model weights and preprocessing information.
+
+Make sure the latest `web/model.json` is committed to GitHub.
+
+### Deploy
+
+1. Push the updated project to GitHub.
+2. Open [Vercel](https://vercel.com/).
+3. Select **Add New → Project**.
+4. Import your GitHub repository.
+5. Set the Root Directory to `web`.
+6. Select the appropriate Python/FastAPI framework preset if prompted.
+7. Deploy the project.
+
+Vercel uses `web/app.py` as the FastAPI application and `web/requirements.txt` for its dependencies.
+
+After deployment, open the generated URL and enter the required sleep and lifestyle information to receive a prediction.
+
+The application also provides a `POST /predict` endpoint.
+
+## Evaluation Metrics
+
+The final model is evaluated using:
+
+- **MAE (Mean Absolute Error):** Average absolute difference between actual and predicted sleep-quality scores.
+- **RMSE (Root Mean Squared Error):** Measures prediction error while penalizing larger errors.
+- **R² Score:** Measures how much variation in the target is explained by the model.
+
+The neural network is also compared against a baseline that predicts the average training-set sleep-quality score.
+
+Actual evaluation results should be recorded from the training output.
+
+## Limitations
+
+- The dataset is relatively small.
+- Model performance may vary depending on the train, validation, and test split.
+- Predictions are estimates based on the available dataset.
+- The model identifies patterns in the data but does not establish cause-and-effect relationships.
+
+## Future Improvements
+
+- Experiment with additional neural network architectures.
+- Explore additional hyperparameter ranges.
+- Improve model generalization with more data.
+- Improve the web interface and user experience.
+- Add further model evaluation and monitoring.
+
+---
+
+**Project:** Sleep Quality Predictor  
+**Main Technologies:** PyTorch, Optuna, MLflow, Databricks, FastAPI  
+**Deployment:** Vercel
