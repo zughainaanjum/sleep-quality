@@ -132,6 +132,8 @@ sleep-quality/
 ├── web/
 │   ├── app.py
 │   └── requirements.txt
+│   └── model.json
+    
 │
 ├── info.json
 ├── loss.png
@@ -150,7 +152,7 @@ The project generates:
 ## Links
 
 - **GitHub Repository:** https://github.com/zughainaanjum/sleep-quality
-- **Web Application:** [Add your deployed Vercel URL here]
+- **Web Application:** https://sleep-quality-004.vercel.app/
 
 ---
 
