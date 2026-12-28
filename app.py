@@ -6,7 +6,7 @@ from predict import predict_one
 app = FastAPI(title="Sleep Quality Predictor")
 
 
-# input fields, defaults show up as the example in /docs
+# input fields, defaults show up as the example in /doc
 class Person(BaseModel):
     Gender: str = "Male"
     Age: int = 30
