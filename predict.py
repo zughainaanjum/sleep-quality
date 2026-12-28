@@ -10,6 +10,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 print("Using", device)
 setup_mlflow()
 # load the model from the last training run
+
 with open("info.json") as f:
     info = json.load(f)
 model = mlflow.pytorch.load_model(info["model_uri"], map_location=device)
@@ -23,7 +24,6 @@ def predict_one(person):
     person["Systolic"], person["Diastolic"] = float(top), float(bottom)
     if person["BMI Category"] == "Normal Weight":
         person["BMI Category"] = "Normal"
-
     # match the training columns, missing ones become 0
     row = pd.get_dummies(pd.DataFrame([person]), dtype=float)
     row = row.reindex(columns=info["columns"], fill_value=0)
